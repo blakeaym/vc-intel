@@ -1,0 +1,31 @@
+{
+  "meta": { "count": 2, "per_page": 2, "next_cursor": "FIXTURE_CURSOR" },
+  "results": [
+    {
+      "id": "https://openalex.org/W9990000001",
+      "doi": "https://doi.org/10.48550/arXiv.2499.00001",
+      "title": "Fixture paper: logical error suppression with increasing code distance",
+      "publication_date": "2026-11-01",
+      "type": "preprint",
+      "is_retracted": false,
+      "authorships": [
+        { "author": { "id": "https://openalex.org/A1", "display_name": "Fixture Author One" }, "institutions": [{ "display_name": "Example University" }] }
+      ],
+      "abstract_inverted_index": { "FIXTURE.": [0], "logical": [1, 4], "error": [2], "falls;": [3], "qubits": [5] },
+      "primary_location": { "landing_page_url": "https://arxiv.org/abs/2499.00001", "license": "cc-by" },
+      "open_access": { "is_oa": true }
+    },
+    {
+      "id": "https://openalex.org/W9990000002",
+      "doi": null,
+      "title": "Fixture retracted journal article",
+      "publication_date": "2025-05-05",
+      "type": "article",
+      "is_retracted": true,
+      "authorships": [],
+      "abstract_inverted_index": null,
+      "primary_location": null,
+      "open_access": { "is_oa": false }
+    }
+  ]
+}
