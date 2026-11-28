@@ -52,6 +52,7 @@ export function uncertainty(ev: { stance: string }[]): DimensionResult {
 /** Pure: momentum compares independent origins in the latest window with the previous one. */
 export function momentum(recentOrigins: number, priorOrigins: number, windowDays: number): DimensionResult {
   if (recentOrigins + priorOrigins < 3) return { value: null, inputs: { recentOrigins, priorOrigins, reason: "fewer than 3 origins across both windows" } };
+  if (priorOrigins === 0) return { value: null, inputs: { recentOrigins, priorOrigins, reason: "no activity in the prior window to compare against" } };
   const ratio = (recentOrigins + 1) / (priorOrigins + 1);
   const value = clamp(0.5 + Math.log2(ratio) / 4); // 0.5 = flat; doubling = 0.75
   return { value, inputs: { recentOrigins, priorOrigins, windowDays, ratio, formula: "0.5 + log2((recent+1)/(prior+1))/4" } };
@@ -76,8 +77,12 @@ export async function computeScores(d: DB, opportunityId: string, cutoff: Date, 
       .where(
         and(
           eq(opportunityDocuments.opportunityId, opportunityId),
-          gte(documents.firstSeenAt, from),
-          lte(documents.firstSeenAt, to),
+          // Window on when things happened (event, else publication), but only among documents the
+          // system already knew at the cutoff. Using discovery time here would make a first-day
+          // backfill look like an explosion of momentum.
+          sql`coalesce(${documents.eventAt}, ${documents.publishedAt}) >= ${from.toISOString()}`,
+          sql`coalesce(${documents.eventAt}, ${documents.publishedAt}) <= ${to.toISOString()}`,
+          lte(documents.firstSeenAt, cutoff),
           lte(opportunityDocuments.addedAt, cutoff),
         ),
       );

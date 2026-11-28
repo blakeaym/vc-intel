@@ -14,7 +14,7 @@ import { item, makeOpportunity, reset, sourceId, testDb } from "./helpers";
 const d = testDb();
 beforeEach(() => reset(d));
 
-const ON = { KILL_SWITCH: "0", MONTHLY_SPEND_CAP_USD: "10" } as NodeJS.ProcessEnv;
+const ON = { KILL_SWITCH: "0", MONTHLY_SPEND_CAP_USD: "10" } as unknown as NodeJS.ProcessEnv;
 
 describe("time cutoff", () => {
   it("excludes documents first seen after the cutoff, even if published earlier", async () => {
@@ -85,8 +85,8 @@ describe("budget and model adapter", () => {
   });
 
   it("blocks paid calls while the kill switch is on or the cap would be exceeded", async () => {
-    await expect(assertCanSpend(d, 0.01, { env: {} as NodeJS.ProcessEnv })).rejects.toThrow(/kill switch/);
-    await expect(assertCanSpend(d, 0.01, { env: { KILL_SWITCH: "0" } as NodeJS.ProcessEnv })).rejects.toThrow(/cap/);
+    await expect(assertCanSpend(d, 0.01, { env: {} as unknown as NodeJS.ProcessEnv })).rejects.toThrow(/kill switch/);
+    await expect(assertCanSpend(d, 0.01, { env: { KILL_SWITCH: "0" } as unknown as NodeJS.ProcessEnv })).rejects.toThrow(/cap/);
     await d.insert(usageLedger).values({ provider: "anthropic", operation: "x", costUsd: "9.99" });
     await expect(assertCanSpend(d, 0.02, { env: ON })).rejects.toThrow(/monthly cap/);
     await expect(assertCanSpend(d, 0.005, { env: ON })).resolves.toBeUndefined();
@@ -105,7 +105,7 @@ describe("budget and model adapter", () => {
   it("never reaches a provider when spending is blocked", async () => {
     let called = false;
     const spy = { name: "spy", structured: async () => ((called = true), Promise.reject(new Error("should not run"))) };
-    const p = budgeted(d, spy as never, {} as NodeJS.ProcessEnv);
+    const p = budgeted(d, spy as never, {} as unknown as NodeJS.ProcessEnv);
     await expect(p.structured({ operation: "x", model: "claude-haiku-5-5", system: "", task: "", untrustedDocument: "", schema: z.object({}), maxOutputTokens: 1 })).rejects.toThrow(/kill switch/);
     expect(called).toBe(false);
   });
@@ -143,9 +143,9 @@ describe("sessions", () => {
   });
 
   it("refuses dev login in production regardless of configuration", () => {
-    expect(devLoginAllowed({ NODE_ENV: "production", ALLOW_DEV_LOGIN: "1" } as NodeJS.ProcessEnv)).toBe(false);
-    expect(devLoginAllowed({ NODE_ENV: "development", ALLOW_DEV_LOGIN: "1" } as NodeJS.ProcessEnv)).toBe(true);
-    expect(devLoginAllowed({ NODE_ENV: "development" } as NodeJS.ProcessEnv)).toBe(false);
+    expect(devLoginAllowed({ NODE_ENV: "production", ALLOW_DEV_LOGIN: "1" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(devLoginAllowed({ NODE_ENV: "development", ALLOW_DEV_LOGIN: "1" } as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(devLoginAllowed({ NODE_ENV: "development" } as unknown as NodeJS.ProcessEnv)).toBe(false);
   });
 });
 
@@ -156,4 +156,48 @@ it("demo documents are excluded from live point-in-time views by default", async
   expect(await documentsKnownAt(d, new Date(Date.now() + 1000), { includeDemo: true })).toHaveLength(1);
   const [doc] = await d.select().from(documents).where(eq(documents.isDemo, true));
   expect(doc).toBeTruthy();
+});
+
+it("momentum uses when things happened, so a first-day backfill is not a surge", async () => {
+  const op = await makeOpportunity(d);
+  const s = await sourceId(d, "github");
+  const today = new Date();
+  for (let i = 0; i < 6; i++) {
+    // Old activity, all discovered today.
+    const r = await upsertItem(d, s, item({ externalIds: { github: `o/r${i}` }, canonicalUrl: `https://github.com/o/r${i}`, title: `repo ${i} alpha${i}`, excerpt: `distinct ${i} beta${i} gamma`, publishedAt: new Date(today.getTime() - 150 * 86400_000) }), { now: today });
+    await d.insert(opportunityDocuments).values({ opportunityId: op.id, documentId: r.documentId, method: "t" });
+  }
+  const res = await computeScores(d, op.id, new Date(Date.now() + 1000));
+  expect(res.momentum.inputs).toMatchObject({ recentOrigins: 0, priorOrigins: 6 });
+  expect(res.momentum.value!).toBeLessThan(0.5);
+});
+
+it("removing demo data leaves live records and the forecast ledger intact", async () => {
+  const { seedDemo, removeDemo } = await import("../src/seed/demo");
+  const { createForecast } = await import("../src/lib/forecasts");
+  const live = await upsertItem(d, await sourceId(d, "github"), item({ externalIds: { github: "live/repo" }, canonicalUrl: "https://github.com/live/repo" }));
+  const f = await createForecast(d, { author: "user", text: "A live forecast that must survive", resolutionCriteria: "Something observable happens.", horizonAt: new Date(Date.now() + 9e9) });
+  await seedDemo(d);
+  await removeDemo(d);
+  const { forecasts, opportunities } = await import("../src/db/schema");
+  expect(await d.select().from(documents).where(eq(documents.isDemo, true))).toHaveLength(0);
+  expect(await d.select().from(opportunities).where(eq(opportunities.isDemo, true))).toHaveLength(0);
+  expect(await d.select().from(documents).where(eq(documents.id, live.documentId))).toHaveLength(1);
+  expect(await d.select().from(forecasts).where(eq(forecasts.id, f.id))).toHaveLength(1);
+  // Triggers are back on after removal.
+  await expect(d.delete(forecasts).where(eq(forecasts.id, f.id))).rejects.toThrow();
+});
+
+it("the demo purge switch cannot delete live forecasts", async () => {
+  const { createForecast } = await import("../src/lib/forecasts");
+  const { forecasts } = await import("../src/db/schema");
+  const { sql: q } = await import("drizzle-orm");
+  const f = await createForecast(d, { author: "user", text: "A live forecast that must survive", resolutionCriteria: "Something observable happens.", horizonAt: new Date(Date.now() + 9e9) });
+  await expect(
+    d.transaction(async (tx) => {
+      await tx.execute(q`set local vcintel.demo_purge = 'on'`);
+      await tx.delete(forecasts).where(eq(forecasts.id, f.id));
+    }),
+  ).rejects.toThrow();
+  expect(await d.select().from(forecasts).where(eq(forecasts.id, f.id))).toHaveLength(1);
 });

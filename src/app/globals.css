@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Iowan Old Style", "Charter", "Palatino Linotype", "Source Serif Pro", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --color-paper: #f7f5f0;
+  --color-panel: #ffffff;
+  --color-ink: #1c1b19;
+  --color-ink-2: #55524c;
+  --color-ink-3: #8a867e;
+  --color-rule: #e3dfd6;
+  --color-rule-2: #cfcabf;
+  --color-accent: #2f5d8a;
+  --color-accent-soft: #e6eef6;
+  --color-good: #2e7d4f;
+  --color-warn: #a86b12;
+  --color-bad: #a3352b;
+  --color-demo: #8a5a00;
+  --color-demo-soft: #fbf1dc;
+
+  --color-sector-1: #2f5d8a;
+  --color-sector-2: #7a4f9a;
+  --color-sector-3: #2e7d6a;
+  --color-sector-4: #b0721a;
+  --color-sector-5: #8a6d55;
+  --color-sector-6: #a3473e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #141413;
+    --color-panel: #1c1b19;
+    --color-ink: #ecebe6;
+    --color-ink-2: #b9b5ac;
+    --color-ink-3: #85817a;
+    --color-rule: #2c2b28;
+    --color-rule-2: #3c3a36;
+    --color-accent: #8db4dc;
+    --color-accent-soft: #1d2a37;
+    --color-good: #6fc095;
+    --color-warn: #e0a54d;
+    --color-bad: #e0806f;
+    --color-demo: #e8b860;
+    --color-demo-soft: #2e2513;
+    --color-sector-1: #8db4dc;
+    --color-sector-2: #b996d6;
+    --color-sector-3: #74c3ad;
+    --color-sector-4: #e0a54d;
+    --color-sector-5: #c4a68c;
+    --color-sector-6: #e0806f;
+  }
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); }
+  body { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-ink-3); font-weight: 600; }

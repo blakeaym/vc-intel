@@ -5,6 +5,7 @@
 import { sql } from "drizzle-orm";
 import type { DB } from "./client";
 import { sectors, sources, pipelineVersions } from "./schema";
+import { ensureLiveOpportunity } from "@/seed/live";
 
 export const SECTORS = [
   { slug: "ai-computing", name: "AI and computing", color: "sector-1", sortOrder: 1 },
@@ -79,4 +80,5 @@ export async function ensureBaseline(d: DB) {
       .values({ ...p, model: "model" in p ? p.model : null, approvedAt: sql`now()` })
       .onConflictDoNothing();
   }
+  await ensureLiveOpportunity(d);
 }

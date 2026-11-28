@@ -16,7 +16,8 @@
     "ingest:once": "tsx src/worker/run-once.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "export": "tsx src/scripts/export.ts"
+    "export": "tsx src/scripts/export.ts",
+    "scores:snapshot": "tsx src/scripts/snapshot-scores.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
