@@ -4,6 +4,7 @@
  *
  * No real people, companies, papers or measurements are represented here.
  */
+import "@/lib/load-env";
 import { eq, inArray, sql } from "drizzle-orm";
 import { db, type DB } from "@/db/client";
 import * as s from "@/db/schema";

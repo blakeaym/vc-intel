@@ -2,6 +2,7 @@
  * Background worker: scheduled, bounded ingestion and alert delivery. Runs as its own process
  * (npm run worker) so research continues if the web app or a notification channel is down.
  */
+import "@/lib/load-env";
 import { PgBoss } from "pg-boss";
 import { db } from "@/db/client";
 import { WATCH_QUERIES } from "@/config/watch";

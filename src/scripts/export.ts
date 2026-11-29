@@ -3,6 +3,7 @@
  * watchlist, opportunities with linked evidence) to a timestamped JSON file under ./exports.
  *   npm run export
  */
+import "@/lib/load-env";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { db } from "@/db/client";
 import * as s from "@/db/schema";

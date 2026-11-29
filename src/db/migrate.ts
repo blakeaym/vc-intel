@@ -1,3 +1,4 @@
+import "../lib/load-env";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import path from "node:path";
 import { createDb } from "./client";

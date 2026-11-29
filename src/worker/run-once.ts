@@ -3,6 +3,7 @@
  *   npm run ingest:once -- qec-arxiv 50
  * Free sources only. Prints a summary; never runs model extraction.
  */
+import "@/lib/load-env";
 import { db } from "@/db/client";
 import { WATCH_QUERIES } from "@/config/watch";
 import { adapterFor } from "@/lib/ingest/registry";

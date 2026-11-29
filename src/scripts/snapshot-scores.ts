@@ -1,4 +1,5 @@
 /** Appends a score snapshot for every live opportunity:  npm run scores:snapshot */
+import "@/lib/load-env";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { opportunities } from "@/db/schema";

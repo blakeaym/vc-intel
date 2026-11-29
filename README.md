@@ -35,6 +35,29 @@ npm run worker                # in a second terminal: scheduled ingestion
 
 First sign-in: set `SETUP_TOKEN` in `.env` to a random string of at least 24 characters, open `/setup?token=<it>`, and create a passkey. For local design review only, `ALLOW_DEV_LOGIN=1` adds a dev sign-in button. It is refused when `NODE_ENV=production`.
 
+Every `npm run` script reads `.env` from the folder you run it in, so run commands from the repo root. Values already set in your shell take precedence over the file.
+
+### Windows (PowerShell)
+
+1. Install Node 22 LTS from [nodejs.org](https://nodejs.org) and Docker Desktop. Close and reopen PowerShell, then check with `node -v`, which should print v22 or later. If you use conda, `(base)` may put an older Node first on your PATH. Run `conda deactivate`, or check which Node runs with `where.exe node`.
+2. Start Postgres in Docker:
+
+   ```powershell
+   docker run -d --name vcintel-db -p 5432:5432 -e POSTGRES_USER=vcintel -e POSTGRES_PASSWORD=vcintel -e POSTGRES_DB=vcintel postgres:16
+   ```
+
+3. Set up and run:
+
+   ```powershell
+   Copy-Item .env.example .env      # then set ALLOW_DEV_LOGIN=1 for a local look
+   npm install
+   npm run db:migrate
+   npm run db:seed-demo             # optional demo records
+   npm run dev                      # http://localhost:3000
+   ```
+
+`npm install` refuses to run on Node versions older than 22 (see `.npmrc`). The scripts also stop with a clear message on an old Node. If you installed on an old Node before, delete `node_modules` (`Remove-Item -Recurse -Force node_modules`) and run `npm install` again.
+
 Useful commands:
 
 ```bash
